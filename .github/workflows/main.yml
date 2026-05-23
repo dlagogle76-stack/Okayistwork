@@ -1,0 +1,35 @@
+name: RDP-Direct-Standard
+
+on: 
+  workflow_dispatch:
+
+jobs:
+  secure-rdp:
+    runs-on: windows-latest
+
+    steps:
+    - name: Configure Core RDP Settings
+      run: |
+        Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
+        Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
+    - name: Create RDP User
+      run: |
+        $Password = ConvertTo-SecureString "PhonePass123!" -AsPlainText -Force
+        New-LocalUser "RDP" -Password $Password -Description "RDP User"
+        Add-LocalGroupMember -Group "Remote Desktop Users" -Member "RDP"
+        Add-LocalGroupMember -Group "Administrators" -Member "RDP"
+
+    - name: Start Clean Tunnel
+      shell: cmd
+      run: |
+        echo =======================================================
+        echo ТВОЙ АДРЕС ДЛЯ RD CLIENT ПОЯВИТСЯ НИЖЕ ЧЕРЕЗ 5 СЕКУНД
+        echo =======================================================
+        
+        # Запускаем встроенный в Windows SSH-клиент для проброса порта через бесплатный сервис
+        start /b ssh -R 80:localhost:3389 serveo.net
+        
+        ping -n 5 127.0.0.1 > nul
+        echo =======================================================
+        
